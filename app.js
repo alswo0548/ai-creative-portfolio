@@ -110,14 +110,14 @@ if(root.classList.contains('intro')){
   const ask=(label,msg,focus=true)=>{go.lastChild.textContent=label;$('msg').textContent=msg;if(focus){const a=document.activeElement;if(!a||a===document.body||!a.checkVisibility?.()){go.classList.toggle('quiet',!keys);go.focus({preventScroll:true})}}};
   const pauseIcon=()=>{const p=v().paused;$('pause').setAttribute('aria-label',p?'계속 재생':'일시 정지');$('pause').classList.toggle('on',p)};
   // 소리는 켜진 상태가 기본이다. 브라우저가 소리 있는 자동 재생을 막으면 소리 없이 시작하고, 화면을 처음 누르거나 Enter·스페이스를 누르는 순간 켠다
-  let blocked=false;const sound=on=>{V.intro.muted=V.body.muted=!on;$('sound').lastChild.textContent=on?'소리 끄기':'소리 켜기';$('ui').classList.toggle('mute',!on)};
+  let blocked=false;const sound=on=>{V.intro.muted=V.body.muted=!on;$('sound').lastChild.textContent=on?'소리 끄기':'소리 켜기';$('ui').classList.toggle('mute',!on);if(on)$('say').textContent=''};
   // 소리를 켜는 순간 기기가 영상을 멈추면(iOS) 바로 이어서 재생한다. 사용자가 누른 일시 정지는 그대로 둔다
   let grace=0;const loud=()=>{const on=active&&!held&&!v().paused;sound(true);if(on){grace=performance.now()+600;play(v()).catch(denied)}};
   // 소리가 막혔을 때만: 가운데 반투명 아이콘으로 2.6초 알리고, 소리 버튼 자리로 옮겨 가 조절하는 곳을 알려 준다. 먼저 누르면 소리가 켜지며 바로 옮겨 간다
-  let fly=null,hush;const cue=()=>{const c=$('cue');if(fly||state==='choice'||leaving)return;c.hidden=false;let gone=false,t;
+  let fly=null,hush;const cue=()=>{const c=$('cue');if(fly||state==='choice'||leaving)return;c.hidden=false;$('say').textContent=c.lastChild.textContent;let gone=false,t;
     const arm=()=>{clearTimeout(t);if(!document.hidden&&!gone)t=setTimeout(()=>fly?.(),2600)}; // 다른 탭에 있는 동안은 시간을 세지 않는다
     const end=()=>{clearTimeout(t);document.removeEventListener('visibilitychange',arm)};document.addEventListener('visibilitychange',arm);arm();
-    hush=()=>{gone=true;end();c.remove()}; // 영상 오류로 끊긴 경우. 다시 시도를 누르는 순간 소리가 켜지므로 다시 알릴 필요가 없다
+    hush=()=>{if(gone)return;gone=true;end();c.hidden=true;$('say').textContent='';fly=null}; // 영상 오류로 끊긴 경우. 다시 시도한 뒤에도 소리가 막히면 다시 알린다
     fly=async()=>{if(gone)return;gone=true;end();if(leaving)return c.remove(); // 안내 중에 건너뛴 경우
       const i=c.firstChild,a=i.getBoundingClientRect(),b=$('sound').firstChild.getBoundingClientRect();
       if(b.width)try{c.lastChild.animate([{opacity:1},{opacity:0}],{duration:200,fill:'forwards'});
@@ -125,7 +125,8 @@ if(root.classList.contains('intro')){
         $('sound').animate([{boxShadow:'inset 0 0 0 1.5px #F2EBDD,0 0 0 0 #F2EBDD66'},{boxShadow:'inset 0 0 0 1.5px #F2EBDD99,0 0 0 12px #F2EBDD00'}],{duration:700,easing:'ease-out'})}catch{}
       c.remove()}};
   const play=x=>x.play().catch(e=>{if(e.name!=='NotAllowedError'||x.muted)throw e;blocked=true;sound(false);return x.play().then(cue)});
-  const wake=e=>{if(!blocked||leaving||(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ')||e.target.closest?.('#sound,#skip,#main')||navigator.userActivation?.hasBeenActive===false)return;blocked=false;loud();fly?.()};
+  // 재생 중에 누른 일시 정지는 소리를 켜지 않는다. 다시 재생할 때 켠다
+  const wake=e=>{if(!blocked||leaving||(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ')||e.target.closest?.(v().paused?'#sound,#skip,#main':'#sound,#pause,#skip,#main')||navigator.userActivation?.hasBeenActive===false)return;blocked=false;loud();fly?.()};
   for(const n of ['click','keydown'])addEventListener(n,wake,true);
   // 재생 위치가 8초 동안 그대로면 오류로 처리한다
   setInterval(()=>{if(leaving)return;if(!active||held||document.hidden||v().currentTime!==pos)mark();else if(performance.now()-stamp>8000){slow=true;fail('timeout')}},500);
