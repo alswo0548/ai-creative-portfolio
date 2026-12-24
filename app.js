@@ -186,4 +186,6 @@ if(root.classList.contains('intro')){
   document.addEventListener('visibilitychange',()=>{if(leaving)return;if(document.hidden){if(!v().paused){v().pause();bg=true}return}
     mark();if(bg||(active&&!held&&v().paused)){bg=false;if(active)play(v()).catch(denied)}});
   main.inert=true;set('poster');sound(true);start('intro');
+  // 이 파일이 도착하기 전에 누른 건너뛰기와 소리 버튼을 이어서 처리한다(느린 연결)
+  removeEventListener('click',window.__tap,true);if(window.__early)$(window.__early).click();
 }
