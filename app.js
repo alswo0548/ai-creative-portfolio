@@ -117,13 +117,13 @@ if(root.classList.contains('intro')){
   let fly=null,hush;const cue=()=>{const c=$('cue');if(fly||state==='choice'||leaving)return;c.hidden=false;$('say').textContent=c.lastChild.textContent;let gone=false,t;
     const arm=()=>{clearTimeout(t);if(!document.hidden&&!gone)t=setTimeout(()=>fly?.(),2600)}; // 다른 탭에 있는 동안은 시간을 세지 않는다
     const end=()=>{clearTimeout(t);document.removeEventListener('visibilitychange',arm)};document.addEventListener('visibilitychange',arm);arm();
-    hush=()=>{if(gone)return;gone=true;end();c.hidden=true;$('say').textContent='';fly=null}; // 영상 오류로 끊긴 경우. 다시 시도한 뒤에도 소리가 막히면 다시 알린다
-    fly=async()=>{if(gone)return;gone=true;end();if(leaving)return c.remove(); // 안내 중에 건너뛴 경우
+    hush=()=>{gone=true;end();$('say').after(c);c.getAnimations({subtree:true}).forEach(a=>a.cancel());c.hidden=true;$('say').textContent='';fly=null}; // 영상 오류로 끊긴 경우. 안내가 이미 끝났어도 되돌려 놓아, 다시 시도한 뒤 소리가 또 막히면 다시 알린다
+    const me=fly=async()=>{if(gone)return;gone=true;end();if(leaving)return c.remove(); // 안내 중에 건너뛴 경우
       const i=c.firstChild,a=i.getBoundingClientRect(),b=$('sound').firstChild.getBoundingClientRect();
       if(b.width)try{c.lastChild.animate([{opacity:1},{opacity:0}],{duration:200,fill:'forwards'});
         await i.animate([{transform:'none',opacity:1},{opacity:1,offset:.75},{transform:`translate(${b.left+b.width/2-a.left-a.width/2}px,${b.top+b.height/2-a.top-a.height/2}px) scale(${b.width/i.firstChild.getBoundingClientRect().width})`,opacity:.2}],{duration:750,easing:'cubic-bezier(.6,0,.2,1)',fill:'forwards'}).finished;
         $('sound').animate([{boxShadow:'inset 0 0 0 1.5px #F2EBDD,0 0 0 0 #F2EBDD66'},{boxShadow:'inset 0 0 0 1.5px #F2EBDD99,0 0 0 12px #F2EBDD00'}],{duration:700,easing:'ease-out'})}catch{}
-      c.remove()}};
+      if(fly===me)c.remove()}};
   const play=x=>x.play().catch(e=>{if(e.name!=='NotAllowedError'||x.muted)throw e;blocked=true;sound(false);return x.play().then(cue)});
   // 재생 중에 누른 일시 정지는 소리를 켜지 않는다. 다시 재생할 때 켠다
   const wake=e=>{if(!blocked||leaving||(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ')||e.target.closest?.(v().paused?'#sound,#skip,#main':'#sound,#pause,#skip,#main')||navigator.userActivation?.hasBeenActive===false)return;blocked=false;loud();fly?.()};
